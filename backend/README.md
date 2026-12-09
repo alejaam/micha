@@ -200,6 +200,10 @@ This starts:
 | `DATABASE_URL` | **Yes** | - | PostgreSQL connection string |
 | `JWT_SECRET` | **Yes** | - | Secret key for JWT signing |
 | `ALLOWED_ORIGINS` | No | `*` | CORS allowed origins (comma-separated) |
+| `HTTP_READ_HEADER_TIMEOUT` | No | `5s` | Max time to read request headers (Go duration) |
+| `HTTP_READ_TIMEOUT` | No | `15s` | Max time to read the whole request |
+| `HTTP_WRITE_TIMEOUT` | No | `30s` | Max time to write the response |
+| `HTTP_IDLE_TIMEOUT` | No | `60s` | Max keep-alive idle time |
 
 ## Project Status
 

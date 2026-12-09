@@ -5,6 +5,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Config holds all runtime configuration values.
@@ -17,6 +18,11 @@ type Config struct {
 	Environment        string
 	// InviteDelivery selects the invite delivery adapter (INVITE_DELIVERY). Empty = not configured.
 	InviteDelivery string
+	// HTTP server timeouts (HTTP_READ_HEADER_TIMEOUT, HTTP_READ_TIMEOUT, HTTP_WRITE_TIMEOUT, HTTP_IDLE_TIMEOUT).
+	ReadHeaderTimeout time.Duration
+	ReadTimeout       time.Duration
+	WriteTimeout      time.Duration
+	IdleTimeout       time.Duration
 }
 
 // Load reads configuration from environment variables.
@@ -42,7 +48,28 @@ func Load() (Config, error) {
 		return Config{}, fmt.Errorf("JWT_SECRET environment variable is required")
 	}
 
+	timeouts := [4]time.Duration{}
+	for i, t := range []struct {
+		name string
+		def  time.Duration
+	}{
+		{"HTTP_READ_HEADER_TIMEOUT", 5 * time.Second},
+		{"HTTP_READ_TIMEOUT", 15 * time.Second},
+		{"HTTP_WRITE_TIMEOUT", 30 * time.Second},
+		{"HTTP_IDLE_TIMEOUT", 60 * time.Second},
+	} {
+		d, parseErr := parseDuration(t.name, t.def)
+		if parseErr != nil {
+			return Config{}, parseErr
+		}
+		timeouts[i] = d
+	}
+
 	return Config{
+		ReadHeaderTimeout:  timeouts[0],
+		ReadTimeout:        timeouts[1],
+		WriteTimeout:       timeouts[2],
+		IdleTimeout:        timeouts[3],
 		HTTPPort:           port,
 		DatabaseURL:        dbURL,
 		JWTSecret:          jwtSecret,
@@ -75,4 +102,17 @@ func parseBoolDefaultTrue(raw string) bool {
 		return true
 	}
 	return v
+}
+
+// parseDuration reads a positive Go duration (e.g. "15s") from env var name, or returns def if unset.
+func parseDuration(name string, def time.Duration) (time.Duration, error) {
+	raw := strings.TrimSpace(os.Getenv(name))
+	if raw == "" {
+		return def, nil
+	}
+	d, err := time.ParseDuration(raw)
+	if err != nil || d <= 0 {
+		return 0, fmt.Errorf("%s must be a positive duration like 15s, got %q", name, raw)
+	}
+	return d, nil
 }
