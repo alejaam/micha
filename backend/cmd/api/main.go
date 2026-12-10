@@ -205,11 +205,7 @@ func main() {
 
 	srv := httpadapter.NewServer(cfg.HTTPPort, serverDeps)
 
-	httpServer := &http.Server{
-		Addr:              ":" + cfg.HTTPPort,
-		Handler:           srv.Handler(),
-		ReadHeaderTimeout: 5 * time.Second,
-	}
+	httpServer := newHTTPServer(cfg, srv.Handler())
 
 	go func() {
 		slog.Info("api listening", "port", cfg.HTTPPort)
@@ -231,6 +227,17 @@ func main() {
 	}
 
 	slog.Info("server stopped")
+}
+
+func newHTTPServer(cfg config.Config, handler http.Handler) *http.Server {
+	return &http.Server{
+		Addr:              ":" + cfg.HTTPPort,
+		Handler:           handler,
+		ReadHeaderTimeout: cfg.ReadHeaderTimeout,
+		ReadTimeout:       cfg.ReadTimeout,
+		WriteTimeout:      cfg.WriteTimeout,
+		IdleTimeout:       cfg.IdleTimeout,
+	}
 }
 
 func resolveMigrationsDir() (string, error) {
