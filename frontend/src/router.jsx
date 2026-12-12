@@ -13,15 +13,15 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { ErrorPage } from './pages/ErrorPage'
 
 /** Lazy route: loads the page chunk on first visit (pages use named exports). */
-// If the chunk is gone (new deploy while the SPA was open), reload once to pick up the new build.
+// If the chunk is gone (new deploy while the SPA was open), reload to pick up the new build.
+// Guard by time, not by success: a successful load after the reload must not re-arm it.
 const page = (load, name) => async () => {
     try {
-        const mod = await load()
-        sessionStorage.removeItem('chunk-reload')
-        return { Component: mod[name] }
+        return { Component: (await load())[name] }
     } catch (err) {
-        if (sessionStorage.getItem('chunk-reload')) throw err
-        sessionStorage.setItem('chunk-reload', '1')
+        const last = Number(sessionStorage.getItem('chunk-reload-at') || 0)
+        if (Date.now() - last < 60_000) throw err
+        sessionStorage.setItem('chunk-reload-at', String(Date.now()))
         window.location.reload()
         return new Promise(() => {})
     }
