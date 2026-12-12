@@ -1,6 +1,7 @@
 // Fails the build if the initial JS (entry chunk referenced by dist/index.html) exceeds the budget.
 import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
+import { pathToFileURL } from 'node:url'
 
 export const BUDGET_GZIP_KB = 110
 
@@ -11,7 +12,7 @@ export function entryGzipKB(distDir = 'dist') {
     return gzipSync(readFileSync(`${distDir}/${m[1]}`)).length / 1024
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     const kb = entryGzipKB()
     console.log(`initial bundle: ${kb.toFixed(2)} kB gzip (budget ${BUDGET_GZIP_KB} kB)`)
     if (kb > BUDGET_GZIP_KB) {

@@ -13,7 +13,19 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { ErrorPage } from './pages/ErrorPage'
 
 /** Lazy route: loads the page chunk on first visit (pages use named exports). */
-const page = (load, name) => async () => ({ Component: (await load())[name] })
+// If the chunk is gone (new deploy while the SPA was open), reload once to pick up the new build.
+const page = (load, name) => async () => {
+    try {
+        const mod = await load()
+        sessionStorage.removeItem('chunk-reload')
+        return { Component: mod[name] }
+    } catch (err) {
+        if (sessionStorage.getItem('chunk-reload')) throw err
+        sessionStorage.setItem('chunk-reload', '1')
+        window.location.reload()
+        return new Promise(() => {})
+    }
+}
 
 /**
  * Static router — created once at module level so React never tears down and
