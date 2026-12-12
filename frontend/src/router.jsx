@@ -9,22 +9,11 @@ import { useMembers } from './hooks/useMembers'
 import { AppLayout } from './layouts/AppLayout'
 import { AuthLayout } from './layouts/AuthLayout'
 import { ProtectedOnboardingLayout } from './layouts/ProtectedOnboardingLayout'
-import { BalancesPage } from './pages/BalancesPage'
-import { DashboardPage } from './pages/DashboardPage'
-import { ExpensesPage } from './pages/ExpensesPage'
-import { FixedExpensesPage } from './pages/FixedExpensesPage'
-import { InstallmentsPage } from './pages/InstallmentsPage'
-import { LoginPage } from './pages/LoginPage'
-import { CardsPage } from './pages/CardsPage'
-import { OnboardingCardsPage } from './pages/OnboardingCardsPage'
-import { OnboardingFixedExpensesPage } from './pages/OnboardingFixedExpensesPage'
-import { OnboardingHouseholdPage } from './pages/OnboardingHouseholdPage'
-import { OnboardingMemberPage } from './pages/OnboardingMemberPage'
-import { RegisterPage } from './pages/RegisterPage'
-import { RulesPage } from './pages/RulesPage'
-
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { ErrorPage } from './pages/ErrorPage'
+
+/** Lazy route: loads the page chunk on first visit (pages use named exports). */
+const page = (load, name) => async () => ({ Component: (await load())[name] })
 
 /**
  * Static router — created once at module level so React never tears down and
@@ -37,36 +26,36 @@ const router = createBrowserRouter([
         element: <AppLayout />,
         errorElement: <ErrorPage />,
         children: [
-            { index: true, element: <DashboardPage /> },
-            { path: 'expenses', element: <ExpensesPage /> },
-            { path: 'balances', element: <BalancesPage /> },
-            { path: 'installments', element: <InstallmentsPage /> },
-            { path: 'fixed-expenses', element: <FixedExpensesPage /> },
-            { path: 'cards', element: <CardsPage /> },
-            { path: 'settings/household', element: <OnboardingHouseholdPage /> },
-            { path: 'rules', element: <RulesPage /> },
+            { index: true, lazy: page(() => import('./pages/DashboardPage'), 'DashboardPage') },
+            { path: 'expenses', lazy: page(() => import('./pages/ExpensesPage'), 'ExpensesPage') },
+            { path: 'balances', lazy: page(() => import('./pages/BalancesPage'), 'BalancesPage') },
+            { path: 'installments', lazy: page(() => import('./pages/InstallmentsPage'), 'InstallmentsPage') },
+            { path: 'fixed-expenses', lazy: page(() => import('./pages/FixedExpensesPage'), 'FixedExpensesPage') },
+            { path: 'cards', lazy: page(() => import('./pages/CardsPage'), 'CardsPage') },
+            { path: 'settings/household', lazy: page(() => import('./pages/OnboardingHouseholdPage'), 'OnboardingHouseholdPage') },
+            { path: 'rules', lazy: page(() => import('./pages/RulesPage'), 'RulesPage') },
             { path: 'dashboard', element: <Navigate to="/" replace /> },
             { path: 'movements', element: <Navigate to="/expenses" replace /> },
             { path: 'settings', element: <Navigate to="/rules" replace /> },
-            { path: 'onboarding/member', element: <OnboardingMemberPage /> },
-            { path: 'members/new', element: <OnboardingMemberPage /> },
+            { path: 'onboarding/member', lazy: page(() => import('./pages/OnboardingMemberPage'), 'OnboardingMemberPage') },
+            { path: 'members/new', lazy: page(() => import('./pages/OnboardingMemberPage'), 'OnboardingMemberPage') },
         ],
     },
     {
         element: <AuthLayout />,
         errorElement: <ErrorPage />,
         children: [
-            { path: '/login', element: <LoginPage /> },
-            { path: '/register', element: <RegisterPage /> },
+            { path: '/login', lazy: page(() => import('./pages/LoginPage'), 'LoginPage') },
+            { path: '/register', lazy: page(() => import('./pages/RegisterPage'), 'RegisterPage') },
         ],
     },
     {
         element: <ProtectedOnboardingLayout />,
         errorElement: <ErrorPage />,
         children: [
-            { path: '/onboarding/household', element: <OnboardingHouseholdPage /> },
-            { path: '/onboarding/cards', element: <OnboardingCardsPage /> },
-            { path: '/onboarding/fixed-expenses', element: <OnboardingFixedExpensesPage /> },
+            { path: '/onboarding/household', lazy: page(() => import('./pages/OnboardingHouseholdPage'), 'OnboardingHouseholdPage') },
+            { path: '/onboarding/cards', lazy: page(() => import('./pages/OnboardingCardsPage'), 'OnboardingCardsPage') },
+            { path: '/onboarding/fixed-expenses', lazy: page(() => import('./pages/OnboardingFixedExpensesPage'), 'OnboardingFixedExpensesPage') },
         ],
     },
     { path: '*', element: <Navigate to="/" replace /> },

@@ -30,3 +30,5 @@ cd frontend
 npm run build
 npm run preview
 ```
+
+Las rutas se cargan con `lazy` (`src/router.jsx`). `npm run build` ejecuta `scripts/check-bundle-budget.mjs` y falla si el bundle inicial (entry de `dist/index.html`) supera 110 kB gzip. Medido al introducirlo: 260 kB gzip antes (861 kB) → 91.5 kB gzip después (la página de gastos, con recharts, queda en su propio chunk). CI ya ejecuta `npm run build`.
